@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Монгол цагаан толгой</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f4f0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      background: #fff;
+      border-radius: 20px;
+      padding: 2rem;
+      max-width: 560px;
+      width: 100%;
+      box-shadow: 0 4px 32px rgba(0,0,0,0.08);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .header h1 {
+      font-size: 22px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 4px;
+    }
+
+    .header p {
+      font-size: 13px;
+      color: #888;
+    }
+
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-bottom: 1.25rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      color: #666;
+    }
+
+    .legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+
+    .legend-dot.vowel { background: #378ADD; }
+    .legend-dot.cons  { background: #e8e6e0; border: 1px solid #ccc; }
+
+    .alpha-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+
+    .letter-card {
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .letter-card.vowel    { background: #e8f2fc; border-color: #c5ddf5; }
+    .letter-card.consonant{ background: #f0ede7; border-color: #dedad2; }
+
+    .letter-card:hover { transform: scale(1.07); box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+    .letter-card:active { transform: scale(0.95); }
+
+    .letter-card.playing {
+      border-color: #378ADD;
+      border-width: 2px;
+      transform: scale(1.1);
+      box-shadow: 0 4px 20px rgba(55,138,221,0.25);
+    }
+
+    .letter-upper {
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1;
+      color: #1a1a1a;
+    }
+
+    .letter-lower {
+      font-size: 11px;
+      color: #999;
+      line-height: 1;
+      margin-top: 3px;
+    }
+
+    .letter-card.vowel .letter-upper { color: #1a5fa8; }
+    .letter-card.vowel .letter-lower { color: #378ADD; opacity: 0.8; }
+
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      width: 10px;
+      height: 10px;
+      background: rgba(55,138,221,0.28);
+      animation: ripple-out 0.5s ease forwards;
+      pointer-events: none;
+    }
+
+    @keyframes ripple-out {
+      to { transform: scale(9); opacity: 0; }
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 1.25rem;
+      font-size: 12px;
+      color: #bbb;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Монгол цагаан толгой</h1>
+      <p>Үсэг дээр дарахад дуугарна</p>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-dot vowel"></div>
+        <span>Эгшиг</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot cons"></div>
+        <span>Гийгүүлэгч</span>
+      </div>
+    </div>
+
+    <div class="alpha-grid" id="alphaGrid"></div>
+    <div class="footer">35 үсэг · дарж суралц</div>
+  </div>
+
+  <script>
+    const letters = [
+      { upper:'А', lower:'а', name:'а',              vowel:true  },
+      { upper:'Б', lower:'б', name:'бэ',             vowel:false },
+      { upper:'В', lower:'в', name:'вэ',             vowel:false },
+      { upper:'Г', lower:'г', name:'гэ',             vowel:false },
+      { upper:'Д', lower:'д', name:'дэ',             vowel:false },
+      { upper:'Е', lower:'е', name:'е',              vowel:true  },
+      { upper:'Ё', lower:'ё', name:'ё',              vowel:true  },
+      { upper:'Ж', lower:'ж', name:'жэ',             vowel:false },
+      { upper:'З', lower:'з', name:'зэ',             vowel:false },
+      { upper:'И', lower:'и', name:'и',              vowel:true  },
+      { upper:'Й', lower:'й', name:'хагас и',        vowel:false },
+      { upper:'К', lower:'к', name:'ка',             vowel:false },
+      { upper:'Л', lower:'л', name:'эл',             vowel:false },
+      { upper:'М', lower:'м', name:'эм',             vowel:false },
+      { upper:'Н', lower:'н', name:'эн',             vowel:false },
+      { upper:'О', lower:'о', name:'о',              vowel:true  },
+      { upper:'Ө', lower:'ө', name:'ө',              vowel:true  },
+      { upper:'П', lower:'п', name:'пэ',             vowel:false },
+      { upper:'Р', lower:'р', name:'эр',             vowel:false },
+      { upper:'С', lower:'с', name:'эс',             vowel:false },
+      { upper:'Т', lower:'т', name:'тэ',             vowel:false },
+      { upper:'У', lower:'у', name:'у',              vowel:true  },
+      { upper:'Ү', lower:'ү', name:'ү',              vowel:true  },
+      { upper:'Ф', lower:'ф', name:'эф',             vowel:false },
+      { upper:'Х', lower:'х', name:'хэ',             vowel:false },
+      { upper:'Ц', lower:'ц', name:'цэ',             vowel:false },
+      { upper:'Ч', lower:'ч', name:'чэ',             vowel:false },
+      { upper:'Ш', lower:'ш', name:'шэ',             vowel:false },
+      { upper:'Щ', lower:'щ', name:'щэ',             vowel:false },
+      { upper:'Ъ', lower:'ъ', name:'хатуу тэмдэг',  vowel:false },
+      { upper:'Ы', lower:'ы', name:'ы',              vowel:true  },
+      { upper:'Ь', lower:'ь', name:'зөөлөн тэмдэг', vowel:false },
+      { upper:'Э', lower:'э', name:'э',              vowel:true  },
+      { upper:'Ю', lower:'ю', name:'ю',              vowel:true  },
+      { upper:'Я', lower:'я', name:'я',              vowel:true  },
+    ];
+
+    const grid = document.getElementById('alphaGrid');
+    let currentCard = null;
+    let currentAudio = null;
+
+    function gttsUrl(text) {
+      return 'https://translate.google.com/translate_tts?ie=UTF-8&tl=mn&client=tw-ob&ttsspeed=0.8&q='
+        + encodeURIComponent(text);
+    }
+
+    function fallbackSpeak(name, card) {
+      if (!window.speechSynthesis) { card.classList.remove('playing'); return; }
+      window.speechSynthesis.cancel();
+      card.classList.add('playing');
+      const voices = window.speechSynthesis.getVoices();
+      const utter = new SpeechSynthesisUtterance(name);
+      const mn = voices.find(v => v.lang.startsWith('mn'));
+      const ru = voices.find(v => v.lang.startsWith('ru'));
+      if (mn) utter.voice = mn; else if (ru) utter.voice = ru;
+      utter.lang = mn ? 'mn-MN' : 'ru-RU';
+      utter.rate = 0.75;
+      utter.onend = () => { card.classList.remove('playing'); };
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speak(name, card) {
+      if (currentAudio) { currentAudio.pause(); currentAudio.src = ''; }
+      if (currentCard) currentCard.classList.remove('playing');
+      currentCard = card;
+      card.classList.add('playing');
+
+      const audio = new Audio(gttsUrl(name));
+      currentAudio = audio;
+
+      audio.onended = () => {
+        card.classList.remove('playing');
+        if (currentCard === card) currentCard = null;
+      };
+
+      audio.onerror = () => {
+        card.classList.remove('playing');
+        fallbackSpeak(name, card);
+      };
+
+      const playPromise = audio.play();
+      if (playPromise) {
+        playPromise.catch(() => {
+          card.classList.remove('playing');
+          fallbackSpeak(name, card);
+        });
+      }
+    }
+
+    letters.forEach(({ upper, lower, name, vowel }) => {
+      const card = document.createElement('div');
+      card.className = 'letter-card ' + (vowel ? 'vowel' : 'consonant');
+      card.title = name;
+      card.innerHTML = `
+        <div class="letter-upper">${upper}</div>
+        <div class="letter-lower">${lower}</div>
+      `;
+
+      card.addEventListener('click', (e) => {
+        const ripple = document.createElement('div');
+        ripple.className = 'ripple';
+        const rect = card.getBoundingClientRect();
+        ripple.style.left = (e.clientX - rect.left - 5) + 'px';
+        ripple.style.top = (e.clientY - rect.top - 5) + 'px';
+        card.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 500);
+        speak(name, card);
+      });
+
+      grid.appendChild(card);
+    });
+  </script>
+</body>
+</html>
